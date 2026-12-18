@@ -48,6 +48,8 @@ fs.writeFileSync(path.join(work, "hello.txt"), "hello from the editor\n");
 const base = {
   "workbench.startupEditor": "none", "telemetry.telemetryLevel": "off", "extensions.autoCheckUpdates": false,
   "workbench.secondarySideBar.defaultVisibility": "hidden", "chat.disableAIFeatures": true,
+  // shows in the page title once the settings, which come from the server, have arrived
+  "window.title": "view-widths-check ${activeEditorShort}",
 };
 const MORE = {
   stock: {},
@@ -136,6 +138,7 @@ const expect = async (what, want) => {
 };
 
 await until("the workbench did not finish loading", 90, async () => (await width()) > 100 && (await title()).length > 0);
+await until("the settings did not arrive", 60, async () => (await js("document.title")).startsWith("view-widths-check"));
 
 if (mode === "secondary") {
   // its cell in the layout: the part itself is drawn a few pixels inside it
