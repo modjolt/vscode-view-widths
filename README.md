@@ -11,6 +11,14 @@ Give every side bar view its own width in [VS Code](https://github.com/microsoft
 
 [422 people asked for this](https://github.com/microsoft/vscode/issues/158603), and the request has been open since August 2022 (counted on 2026-12-18).
 
+**Get it.** Code - OSS 1.151.0 with this mod, next to your VS Code (your settings and extensions are not touched). On Linux x64:
+
+```bash
+curl -fsSL https://github.com/modjolt/vscode-view-widths/releases/download/v1/code-oss-view-widths-linux-x64.tar.gz | tar xz && ./VSCode-linux-x64/code-oss
+```
+
+Then set `workbench.sideBar.viewWidths` or `workbench.sideBar.rememberWidthPerView` in its settings. [All downloads](https://github.com/modjolt/vscode-view-widths/releases/latest): Linux x64, macOS (Intel; on Apple silicon it runs through Rosetta 2) and Windows x64. It is Code - OSS, not Microsoft's build: no Microsoft branding, telemetry or extension marketplace.
+
 **Asked for in** [vscode #158603](https://github.com/microsoft/vscode/issues/158603).
 
 ## Install
