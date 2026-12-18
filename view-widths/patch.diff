@@ -1,0 +1,154 @@
+diff --git a/src/vs/workbench/browser/layout.ts b/src/vs/workbench/browser/layout.ts
+index c8c2fbadea8e2e3f6abd8882eaac37ae3659c81d..565d22cc5483e8a535521fc50b8c3216628f4104 100644
+--- a/src/vs/workbench/browser/layout.ts
++++ b/src/vs/workbench/browser/layout.ts
+@@ -1864,6 +1864,106 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
+ 			// Auxiliary Bar State
+ 			this.stateModel.setInitializationValue(LayoutStateKeys.AUXILIARYBAR_EMPTY, this.paneCompositeService.getPaneCompositeIds(ViewContainerLocation.AuxiliaryBar).length === 0);
+ 		}));
++
++		this.registerViewWidths();
++	}
++
++	private static readonly REMEMBERED_VIEW_WIDTHS_KEY = 'workbench.sideBar.rememberedViewWidths';
++
++	/**
++	 * Returns the width that a setting such as `workbench.sideBar.viewWidths` gives a view: its own entry, or else the
++	 * `default` entry.
++	 */
++	private configuredViewWidth(setting: string, viewContainerId: string | undefined): number | undefined {
++		const configured = this.configurationService.getValue<Record<string, unknown>>(setting);
++		if (!configured || typeof configured !== 'object') {
++			return undefined;
++		}
++		const value = (viewContainerId !== undefined ? configured[viewContainerId] : undefined) ?? configured['default'];
++		return typeof value === 'number' && value > 0 ? value : undefined;
++	}
++
++	/**
++	 * Gives each view of the primary and secondary side bar its own width: the width set for it in
++	 * `workbench.sideBar.viewWidths` or `workbench.secondarySideBar.viewWidths` (or their `default`), and with
++	 * `workbench.sideBar.rememberWidthPerView` the width it last had. The width applies when the view opens.
++	 */
++	private registerViewWidths(): void {
++		const bars = [
++			{ location: ViewContainerLocation.Sidebar, part: Parts.SIDEBAR_PART, view: this.sideBarPartView, setting: 'workbench.sideBar.viewWidths' },
++			{ location: ViewContainerLocation.AuxiliaryBar, part: Parts.AUXILIARYBAR_PART, view: this.auxiliaryBarPartView, setting: 'workbench.secondarySideBar.viewWidths' }
++		] as const;
++		const remember = () => this.configurationService.getValue<boolean>('workbench.sideBar.rememberWidthPerView') === true;
++		const readRemembered = (): Record<string, number> => {
++			try {
++				const value = JSON.parse(this.storageService.get(Layout.REMEMBERED_VIEW_WIDTHS_KEY, StorageScope.PROFILE, '{}'));
++				return value && typeof value === 'object' ? value : {};
++			} catch {
++				return {};
++			}
++		};
++		const remembered = readRemembered();
++		const shown = new Map<ViewContainerLocation, string | undefined>();
++
++		const widthFor = (bar: typeof bars[number], viewContainerId: string): number | undefined => {
++			const fromMemory = remember() ? remembered[viewContainerId] : undefined;
++			if (typeof fromMemory === 'number' && fromMemory > 0) {
++				return fromMemory;
++			}
++			return this.configuredViewWidth(bar.setting, viewContainerId);
++		};
++		const applyWidth = (bar: typeof bars[number], viewContainerId: string) => {
++			const width = widthFor(bar, viewContainerId);
++			if (width === undefined || !this.workbenchGrid || !this.isVisible(bar.part)) {
++				return;
++			}
++			const size = this.workbenchGrid.getViewSize(bar.view);
++			if (Math.round(size.width) !== Math.round(width)) {
++				this.workbenchGrid.resizeView(bar.view, { width, height: size.height });
++			}
++		};
++		const rememberWidth = (bar: typeof bars[number]) => {
++			const viewContainerId = shown.get(bar.location);
++			if (!remember() || !viewContainerId || !this.workbenchGrid || !this.isVisible(bar.part)) {
++				return;
++			}
++			remembered[viewContainerId] = Math.round(this.workbenchGrid.getViewSize(bar.view).width);
++			this.storageService.store(Layout.REMEMBERED_VIEW_WIDTHS_KEY, JSON.stringify(remembered), StorageScope.PROFILE, StorageTarget.USER);
++		};
++
++		this._register(this.paneCompositeService.onDidPaneCompositeOpen(({ composite, viewContainerLocation }) => {
++			const bar = bars.find(bar => bar.location === viewContainerLocation);
++			if (!bar || !this.restored) {
++				return;
++			}
++			const viewContainerId = composite.getId();
++			if (shown.get(bar.location) === viewContainerId) {
++				return;
++			}
++			rememberWidth(bar);
++			shown.set(bar.location, viewContainerId);
++			applyWidth(bar, viewContainerId);
++		}));
++		this._register(this.configurationService.onDidChangeConfiguration(e => {
++			for (const bar of bars) {
++				const viewContainerId = this.paneCompositeService.getActivePaneComposite(bar.location)?.getId();
++				if (viewContainerId && e.affectsConfiguration(bar.setting)) {
++					applyWidth(bar, viewContainerId);
++				}
++			}
++		}));
++		this._register(this.storageService.onWillSaveState(() => bars.forEach(rememberWidth)));
++		// The width a view has when the window starts comes from `createGridDescriptor`; a bar that is shown only while the
++		// window starts, such as the secondary side bar the first time, gets its width here.
++		this.whenRestored.then(() => {
++			for (const bar of bars) {
++				const viewContainerId = this.paneCompositeService.getActivePaneComposite(bar.location)?.getId();
++				shown.set(bar.location, viewContainerId);
++				if (viewContainerId) {
++					applyWidth(bar, viewContainerId);
++				}
++			}
++		});
+ 	}
+ 
+ 	/**
+@@ -3743,8 +3843,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
+ 
+ 	private createGridDescriptor(): ISerializedGrid {
+ 		const { width, height } = this._mainContainerDimension;
+-		const sideBarSize = this.stateModel.getInitializationValue(LayoutStateKeys.SIDEBAR_SIZE);
+-		const auxiliaryBarSize = this.stateModel.getInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE);
++		const sideBarSize = this.configuredViewWidth('workbench.sideBar.viewWidths', this.state.initialization.views.containerToRestore.sideBar)
++			?? this.stateModel.getInitializationValue(LayoutStateKeys.SIDEBAR_SIZE);
++		const auxiliaryBarSize = this.configuredViewWidth('workbench.secondarySideBar.viewWidths', this.state.initialization.views.containerToRestore.auxiliaryBar)
++			?? this.stateModel.getInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE);
+ 		const panelSize = this.stateModel.getInitializationValue(LayoutStateKeys.PANEL_SIZE);
+ 
+ 		const titleBarHeight = this.titleBarPartView.minimumHeight;
+diff --git a/src/vs/workbench/browser/workbench.contribution.ts b/src/vs/workbench/browser/workbench.contribution.ts
+index 6ca368944787292d9b3aba5ea4d673101acabd77..61b71714b464fcd5b84a72af0db174643db983d8 100644
+--- a/src/vs/workbench/browser/workbench.contribution.ts
++++ b/src/vs/workbench/browser/workbench.contribution.ts
+@@ -624,6 +624,25 @@ const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Con
+ 				agentsWindow: { default: 'left', readOnly: true },
+ 				layoutOverridable: true
+ 			},
++			'workbench.sideBar.viewWidths': {
++				'type': 'object',
++				'additionalProperties': { 'type': 'number', 'minimum': 0 },
++				'default': {},
++				'markdownDescription': localize('sideBarViewWidths', "The width in pixels of the primary side bar for each view, such as `{0}` for the Explorer or `{1}` for Source Control. The width applies when the view opens. The `default` entry applies to every view that has no entry of its own, and when the window starts.", 'workbench.view.explorer', 'workbench.view.scm'),
++				'examples': [{ 'default': 300, 'workbench.view.scm': 500 }]
++			},
++			'workbench.secondarySideBar.viewWidths': {
++				'type': 'object',
++				'additionalProperties': { 'type': 'number', 'minimum': 0 },
++				'default': {},
++				'markdownDescription': localize('secondarySideBarViewWidths', "The width in pixels of the secondary side bar for each view, such as `{0}` for Chat. The width applies when the view opens. The `default` entry applies to every view that has no entry of its own, and when the window starts.", 'workbench.panel.chat'),
++				'examples': [{ 'default': 450 }]
++			},
++			'workbench.sideBar.rememberWidthPerView': {
++				'type': 'boolean',
++				'default': false,
++				'markdownDescription': localize('sideBarRememberWidthPerView', "Controls whether each view in the primary and secondary side bar remembers its own width. When a view opens, the side bar takes the width that the view had last. A remembered width takes precedence over {0} and {1}.", '`#workbench.sideBar.viewWidths#`', '`#workbench.secondarySideBar.viewWidths#`')
++			},
+ 			'workbench.panel.showLabels': {
+ 				'type': 'boolean',
+ 				'default': true,

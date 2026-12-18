@@ -1,0 +1,16 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/view-widths.png",
+      "alt": "VS Code with workbench.sideBar.viewWidths set: the Explorer and Search at 340 px, Source Control at 520 px",
+      "approved": true,
+      "size": 207190,
+      "sha256": "0b3845ab631dfeff79eaa8e6ddf50973bce8dd250ec924ae0942dd5a54a9b6af",
+      "record": {
+        "content": "088f25b54a7bad19c3eff7066978c1be125a17ee65d5e76a4f21f9e353d17c3e",
+        "date": "2026-12-18"
+      }
+    }
+  ]
+}

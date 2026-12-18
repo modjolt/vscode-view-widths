@@ -1,0 +1,1 @@
+Side bar width per view (vscode#158603): workbench.sideBar.viewWidths / workbench.secondarySideBar.viewWidths give each view its own width with a default, and workbench.sideBar.rememberWidthPerView makes each view keep the width you last dragged it to

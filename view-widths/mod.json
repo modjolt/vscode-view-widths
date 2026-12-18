@@ -1,0 +1,133 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "view-widths",
+  "title": "Side bar width per view (vscode#158603): workbench.sideBar.viewWidths /…",
+  "app": "microsoft/vscode",
+  "upstream": "https://github.com/microsoft/vscode",
+  "base": {
+    "ref": "1.151.0",
+    "sha": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "widths",
+      "run": "node \"$MODJOLT_CHECKS/view-widths.mjs\" widths",
+      "timeout": 300
+    },
+    {
+      "name": "remember",
+      "run": "node \"$MODJOLT_CHECKS/view-widths.mjs\" remember",
+      "timeout": 300
+    },
+    {
+      "name": "stock-unchanged",
+      "run": "node \"$MODJOLT_CHECKS/view-widths.mjs\" stock",
+      "timeout": 300
+    },
+    {
+      "name": "secondary",
+      "run": "node \"$MODJOLT_CHECKS/view-widths.mjs\" secondary",
+      "timeout": 300
+    }
+  ],
+  "files": [
+    "src/vs/workbench/browser/layout.ts",
+    "src/vs/workbench/browser/workbench.contribution.ts"
+  ],
+  "checkChanges": [
+    {
+      "at": "2026-12-18T12:58:31.567Z",
+      "reason": "default width 340px instead of 300px so the stock window cannot pass by chance; header note",
+      "files": [
+        "checks/view-widths.mjs changed"
+      ]
+    },
+    {
+      "at": "2026-12-18T13:08:01.372Z",
+      "reason": "new mode for the secondary side bar, measured by its layout cell",
+      "files": [
+        "checks/view-widths.mjs changed"
+      ]
+    }
+  ],
+  "guards": [
+    "stock-unchanged"
+  ],
+  "evidence": {
+    "state": "partly",
+    "proven": [
+      "widths",
+      "remember",
+      "secondary"
+    ],
+    "guards": [
+      "stock-unchanged"
+    ],
+    "on": {
+      "version": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-18"
+    },
+    "record": {
+      "status": "not-verified",
+      "state": "partly",
+      "ref": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "content": "088f25b54a7bad19c3eff7066978c1be125a17ee65d5e76a4f21f9e353d17c3e",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "widths",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "remember",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "stock-unchanged",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "secondary",
+          "role": "proof",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-18",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" pnpm install --frozen-lockfile",
+    "test": "npm test",
+    "hints": [],
+    "build": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts"
+  },
+  "hash": "088f25b54a7bad19c3eff7066978c1be125a17ee65d5e76a4f21f9e353d17c3e",
+  "listing": {
+    "description": "Side bar width per view (vscode#158603): workbench.sideBar.viewWidths /…, for microsoft/vscode 1.151.0. Community mod. Not reviewed by ModJolt. Not verified: the newest change to it is not proven by any check (what it did before is).",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "vscode-mod",
+      "vscode",
+      "javascript"
+    ]
+  }
+}
