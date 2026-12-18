@@ -3,7 +3,7 @@
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
-**Official ModJolt mod.** Not endorsed by Microsoft or the VS Code project.
+**Official [ModJolt](https://github.com/modjolt/modjolt) mod.** ModJolt: you describe the feature you want in an app, Claude Code builds it, and ModJolt keeps it working when the app updates. Not endorsed by Microsoft or the VS Code project.
 
 ![VS Code with workbench.sideBar.viewWidths set to a default of 340 and 520 for Source Control: the Explorer opens at 340 px, Source Control at 520 px and Search back at 340 px](images/view-widths.png)
 
